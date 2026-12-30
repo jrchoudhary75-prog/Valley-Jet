@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Valley Jet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="panel left">
+      <div><span>SPEED</span><b id="spd">0</b><small>km/h</small></div>
+      <div><span>ALTITUDE</span><b id="alt">0</b><small>m</small></div>
+      <div><span>THROTTLE</span><b id="thr">0</b><small>%</small></div>
+      <div><span>G-FORCE</span><b id="gf">1.0</b><small>g</small></div>
+      <div><span>AOA</span><b id="aoa">0</b><small>°</small></div>
+    </div>
+    <div class="panel right">
+      <div><span>SCORE</span><b id="score">0</b></div>
+      <div><span>DISTANCE</span><b id="dist">0.0</b><small>km</small></div>
+      <div><span>BEST</span><b id="best">0</b></div>
+      <div><span>ASSIST</span><b id="assist">ON</b></div>
+    </div>
+    <div id="next"></div>
+    <div id="board" class="hidden"></div>
+    <div id="race" class="hidden">⏱ <b id="rtime">0</b> s &nbsp; 🏁 <b id="rpos">1</b> &nbsp; ✈ <b id="rleft">0</b> km</div>
+    <div id="warn"></div>
+    <div id="crosshair">⊕</div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="buttons">
+      <button data-key="ShiftLeft">POWER +</button>
+      <button data-key="KeyX">POWER −</button>
+      <button data-key="Space">BRAKE</button>
+      <button id="gearButton">GEAR</button>
+    </div>
+  </div>
+
+  <div id="ui">
+    <section id="splash" class="screen solid">
+      <div class="logo">
+        <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M60 4 66 34 112 58 112 64 66 54 64 66 76 74 76 77 60 73 44 77 44 74 56 66 54 54 8 64 8 58 54 34Z"/></svg>
+        <h1>VALLEY JET</h1>
+        <p>Ghaati ke beech udaan</p>
+      </div>
+      <p class="hint">Tap karo ya koi bhi key dabao</p>
+    </section>
+
+    <section id="loading" class="screen solid hidden">
+      <h2>VALLEY JET</h2>
+      <div class="bar"><div id="loadBar"></div></div>
+      <p id="loadText">Loading…</p>
+      <button id="loadRetry" class="btn hidden">Dobara try karo</button>
+    </section>
+
+    <section id="main" class="screen side hidden">
+      <h1>VALLEY JET</h1>
+      <p class="sub">Ghaati ke beech udaan</p>
+      <nav>
+        <button class="btn primary" data-go="mode">PLAY</button>
+        <button class="btn" data-go="controls">Controls</button>
+        <button class="btn" data-go="settings">Settings</button>
+      </nav>
+      <p id="records" class="sub"></p>
+    </section>
+
+    <section id="mode" class="screen side hidden">
+      <h2>Mode chuno</h2>
+      <nav>
+        <button class="tile" data-act="free"><b>Free Flight</b><span>Jitni door ud sako. Score banao.</span></button>
+        <button class="tile gold" data-go="comp"><b>Competition</b><span>12 km race, aakhir mein landing.</span></button>
+      </nav>
+      <button class="btn back" data-go="main">← Wapas</button>
+    </section>
+
+    <section id="comp" class="screen side hidden">
+      <h2>Competition</h2>
+      <nav>
+        <button class="tile" data-act="bots"><b>Play with Bots</b><span>4 bot pilots ke khilaaf. Internet nahi chahiye.</span></button>
+        <button class="tile gold" data-go="mp"><b>Play Multiplayer</b><span>Asli players aur dosto ke saath.</span></button>
+      </nav>
+      <button class="btn back" data-go="mode">← Wapas</button>
+    </section>
+
+    <section id="mp" class="screen side hidden">
+      <h2>Multiplayer</h2>
+      <label for="name">Pilot ka naam</label>
+      <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="PILOT">
+      <nav>
+        <button class="tile gold" data-act="quick"><b>Quick Match</b><span>Random players ke saath.</span></button>
+        <button class="tile" data-act="create"><b>Play with Friends</b><span>Room banao aur code dosto ko bhejo.</span></button>
+      </nav>
+      <div class="row">
+        <input id="code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code">
+        <button class="btn" data-act="join">Join karo</button>
+      </div>
+      <p id="mpError" class="error" role="alert"></p>
+      <button class="btn back" data-go="comp">← Wapas</button>
+    </section>
+
+    <section id="lobby" class="screen center hidden">
+      <div class="card">
+        <h2 id="lobbyTitle">Lobby</h2>
+        <div id="codeBox">
+          <span>ROOM CODE</span><b id="roomCode">-----</b>
+          <button id="copy" class="btn small">Invite link copy karo</button>
+        </div>
+        <ol id="seats"></ol>
+        <p id="lobbyText" role="status"></p>
+        <label id="fillBox" class="check"><input type="checkbox" id="fill" checked> Khaali seats random players se bharo (koi na mile to bots)</label>
+        <div class="row">
+          <button id="leave" class="btn">Bahar jao</button>
+          <button id="startRace" class="btn primary">Race shuru karo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="screen center hidden">
+      <div class="card">
+        <h2>Settings</h2>
+        <label class="setting">Badal (clouds) <select id="sQuality"><option value="0">High</option><option value="1">Low</option><option value="2">Off</option></select></label>
+        <label class="setting">Paani ka reflection <input type="checkbox" id="sReflection"></label>
+        <label class="setting">Motion blur <input type="checkbox" id="sBlur"></label>
+        <label class="setting">Color grade <select id="sGrade"></select></label>
+        <label class="setting">Din ka samay <select id="sTime"></select></label>
+        <label class="setting">Flight assist <input type="checkbox" id="sAssist"></label>
+        <label class="setting">Sound <input type="checkbox" id="sSound"></label>
+        <button class="btn primary" data-act="back">Ho gaya</button>
+      </div>
+    </section>
+
+    <section id="controls" class="screen center hidden">
+      <div class="card">
+        <h2>Controls</h2>
+      <table>
+        <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Naak upar (joystick peeche kheenchna)</td></tr>
+        <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Naak neeche</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Baayein / daayein mudo</td></tr>
+        <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Rudder</td></tr>
+        <tr><td><kbd>Shift</kbd> / <kbd>X</kbd></td><td>Power badhao / ghatao</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Air brake</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Samay badlo: din / shaam / subah</td></tr>
+        <tr><td><kbd>G</kbd> / <kbd>K</kbd></td><td>Landing gear / Cloud quality</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Paani ka reflection on/off</td></tr>
+        <tr><td><kbd>B</kbd> / <kbd>V</kbd></td><td>Motion blur on/off / color grade badlo</td></tr>
+        <tr><td><kbd>C</kbd> <kbd>H</kbd> <kbd>P</kbd> <kbd>M</kbd></td><td>Camera, Assist, Pause, Sound</td></tr>
+      </table>
+        <button class="btn primary" data-act="back">Theek hai</button>
+      </div>
+    </section>
+
+    <section id="pause" class="screen center hidden">
+      <div class="card">
+        <h2 id="pauseTitle">Pause</h2>
+        <p id="pauseNote"></p>
+        <nav>
+          <button class="btn primary" data-act="resume">Jaari rakho</button>
+          <button class="btn" data-act="restart" id="pauseRestart">Dobara shuru</button>
+          <button class="btn" data-go="controls">Controls</button>
+          <button class="btn" data-go="settings">Settings</button>
+          <button class="btn" data-act="quit">Main menu</button>
+        </nav>
+      </div>
+    </section>
+
+    <section id="crash" class="screen center hidden">
+      <div class="card">
+        <h2>Crash!</h2>
+        <p id="crashText"></p>
+        <div class="row">
+          <button class="btn" data-act="quit">Main menu</button>
+          <button class="btn primary" data-act="restart">Dobara udo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="screen center hidden">
+      <div class="card">
+        <h2 id="resultTitle">Finish!</h2>
+        <p id="resultText"></p>
+        <table id="resultTable"></table>
+        <div class="row">
+          <button class="btn" data-act="quit">Main menu</button>
+          <button class="btn primary" data-act="again" id="again">Dobara race</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <button id="menuButton" class="hidden" aria-label="Menu">II</button>
+
+  <script src="boot.js"></script>
+</body>
+</html>

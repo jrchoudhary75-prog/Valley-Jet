@@ -1,0 +1,9 @@
+{
+  "name": "valley-jet",
+  "version": "1.0.0",
+  "description": "Valley Jet - browser flying game with online races",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=18" }
+}
